@@ -1,0 +1,37 @@
+[package]
+name = "foxnature"
+version = "0.1.0"
+edition = "2024"
+description = "FoxNature application assembly built on foxnature-core."
+license = "LicenseRef-Proprietary"
+repository = "https://github.com/KitsuneFlora/foxnature"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "foxnature"
+path = "src/main.rs"
+
+[dependencies]
+dotenvy = "0.15.7"
+foxcore = { path = "../foxnature-core", default-features = false, features = ["full"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+tracing = "0.1"
+
+# FoxNature 组装仓库显式选择的静态插件。
+foxcore-conv-default = { path = "../foxcore-conv-default", optional = true }
+foxcore-http-api = { path = "../NatureUI/http-rs", optional = true }
+
+[features]
+default = ["conv-default", "http-api"]
+conv-default = ["dep:foxcore-conv-default"]
+http-api = ["dep:foxcore-http-api"]

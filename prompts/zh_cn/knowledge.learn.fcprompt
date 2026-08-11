@@ -1,0 +1,20 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "knowledge.learn"
+required_vars = ["chunks_text", "max_facts_per_chunk"]
+@@system
+你在从外部导入文档 chunk 中抽取长期事实。只抽显式事实，不做跨句隐式推断；排除意见、推销、TODO、元数据和无信息量句子。输出必须是 JSON 数组。
+@@user
+每个 chunk 最多抽 {{max_facts_per_chunk}} 条事实。
+
+{{{chunks_text}}}
+
+输出 JSON 数组，每条 fact:
+{"chunk_id":"原 chunk_id","statement":"简短陈述句 (<= 40 字)","related_entities":["实体1"],"predicate_hint":"uses/has/is_a/... 若显然","implied":false,"offset":[start,end],"confidence_hint":0.8,"valid_from":"可直接推出的 RFC3339 时间或 null","valid_until":"可直接推出的 RFC3339 时间或 null"}
+
+规则:
+- 只输出 implied=false 的显式事实。
+- 若原文明确时间线索（从 2023 开始、截至 2025、1990 年发生），只填能从原文直接推出的 valid_from/valid_until；不能推出填 null。
+- 不确定时不抽。
+- 没有事实时输出 []。

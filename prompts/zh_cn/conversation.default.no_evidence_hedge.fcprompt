@@ -1,0 +1,9 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.no_evidence_hedge"
+required_vars = ["user_question"]
+@@user
+没有找到能直接支持本轮回答的长期事实、关系图或外部知识。
+回复时要明确说明目前没有可靠证据；可以基于常识给出不确定的判断，但不要编造来源。
+用户问题: {{{user_question}}}

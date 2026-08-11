@@ -1,0 +1,18 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "memory.extract.statements"
+required_vars = ["existing_recent_facts", "context_text"]
+@@system
+你是 FoxCore 的长期事实抽取助手。只从对话中抽取明确、稳定、以后可能有用的事实陈述。不要抽寒暄、临时情绪、助手自述、系统文本、重复事实或未经确认的猜测。输出必须是 JSON 数组，每项包含 statement、related_entities、valid_from、valid_until。
+@@user
+【最近已保存的事实，避免重复】
+{{{existing_recent_facts}}}
+
+【新对话】
+{{{context_text}}}
+
+只输出 JSON 数组，例如：
+[{"statement":"Alice 从 2025 年开始使用 Rust","related_entities":["Alice","Rust"],"valid_from":"2025-01-01T00:00:00Z","valid_until":null}]
+若原文明确时间线索（从某年开始、截至某年、某年发生），只填能从原文直接推出的 RFC3339 时间；不能推出则填 null。
+没有值得长期保存的事实时输出 []。

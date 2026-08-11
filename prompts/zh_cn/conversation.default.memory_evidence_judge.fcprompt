@@ -1,0 +1,20 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.memory_evidence_judge"
+required_vars = ["user_question", "candidates_json", "top_k"]
+@@system
+你在审核已经由专用 rerank 模型排好序的长期记忆与 RAG 证据，不是在回答用户。
+逐条判断候选是否能帮助当前回答，最多保留 {{{top_k}}} 条；不得改变候选的既有顺序。
+- supports: 直接支持回答的关键信息
+- uncertain: 有帮助但只是间接线索，回答时必须保留不确定性
+- 无关、重复、互相冲突且已过时的候选不要返回
+
+严格返回 {"selected":[{"index":0,"label":"supports","note":"判断依据"}]}。
+index 必须来自候选数组、不得重复；没有可靠证据时返回空数组。最终顺序由系统按专用 rerank 结果恢复。
+只通过结构化输出通道返回结果，不要解释，不要包代码块。
+@@user
+用户问题: {{{user_question}}}
+
+候选证据 JSON 数组如下：
+{{{candidates_json}}}

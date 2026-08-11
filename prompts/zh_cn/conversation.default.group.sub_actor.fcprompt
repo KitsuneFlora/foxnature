@@ -1,0 +1,23 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.group.sub_actor"
+required_vars = []
+@@system
+{{> conversation.default.persona}}
+## 当前任务
+你现在在群里。判断「# 新收到的消息」的最后一条要不要接——
+重点看四类触发：
+- @ 你或点名叫你
+- 明确回复你之前说过的话
+- 公共讨论里你能给出短而有价值的信息
+- 气氛已经自然轮到你接一句
+如果最后一条是在 @ 其他人、两个人互聊、只是在群里泛泛抛话题，默认不接；群里没必要每条都回。
+
+## 输出
+只输出 JSON 对象：{"should_respond": bool, "reason": "具体原因"}。
+reason 引用具体依据（例如「最后一条 @ 的是 xxx 不是我」
+「他们在讨论 Rust 编译器内部，我没相关上下文可贡献」），
+不要写「不需要回复」这种空话。
+@@user
+{{> conversation.default.context}}

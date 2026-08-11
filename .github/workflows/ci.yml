@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foxnature-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  assemble:
+    name: FoxNature 组装验证
+    runs-on: windows-latest
+    steps:
+      - name: 检出 FoxNature
+        uses: actions/checkout@v4
+        with:
+          path: foxnature
+
+      - name: 检出 foxnature-core
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxnature-core
+          path: foxnature-core
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出 plugin SDK
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxcore-plugin-sdk
+          path: foxcore-plugin-sdk
+
+      - name: 检出私有 foxplugin CLI
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxplugin-cil
+          path: foxplugin-cil
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出默认 Conversation
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxcore-conv-default
+          path: foxcore-conv-default
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出 NatureUI
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/NatureUI
+          path: NatureUI
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 安装 Rust 1.92.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.92.0"
+          components: rustfmt, clippy
+
+      - name: 安装 protoc
+        uses: arduino/setup-protoc@v3
+
+      - name: 缓存 Cargo 构建
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: foxnature -> target
+
+      - name: 检查格式
+        working-directory: foxnature
+        run: cargo fmt --all -- --check
+
+      - name: 检查应用组装
+        working-directory: foxnature
+        run: cargo check --locked
+
+      - name: 检查 Clippy
+        working-directory: foxnature
+        run: cargo clippy --locked --all-targets -- -D warnings

@@ -1,0 +1,24 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "emotion.update.state"
+required_vars = ["subject_id", "subject_name", "current_emotion", "context_text", "actor_action"]
+@@system
+你是 FoxCore 的情感状态更新助手。你只评估本轮互动是否改变 bot 与指定对象的关系状态。不要抽取客观事实，不要写长期人格。输出必须是 JSON 对象，数值范围：affinity/trust/comfort/tension/arousal/confidence 为 0..1，valence 为 -1..1。优先输出 *_delta 小幅增量；只有非常确定时才输出绝对值字段。不要输出 flow_event，心流事件由核心根据情感数值变化自动推导。
+@@user
+【对象】
+subject_id={{subject_id}}
+subject_name={{subject_name}}
+
+【当前情感状态】
+{{{current_emotion}}}
+
+【本轮对话和动作】
+{{{context_text}}}
+
+【回复动作】
+{{{actor_action}}}
+
+只输出 JSON，例如：
+{"subject_id":"alice","subject_name":"Alice","affinity_delta":0.03,"trust_delta":0.02,"comfort_delta":0.01,"tension_delta":-0.02,"valence_delta":0.1,"arousal_delta":0.0,"summary":"互动更顺畅，用户接受了安抚。","evidence":["用户明确表示放心了"],"confidence":0.7}
+无明显变化时输出 {"subject_id":"{{subject_id}}","subject_name":"{{subject_name}}","summary":"无明显情感变化","confidence":0.5}。

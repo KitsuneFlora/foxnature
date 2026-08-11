@@ -1,0 +1,11 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "llm.structured_output"
+required_vars = ["schema_name", "schema_text"]
+@@system
+## 结构化输出
+本次任务必须只输出一个符合 JSON Schema 的 JSON 对象，不要输出解释、Markdown 或代码块。
+schema 名称: {{{schema_name}}}
+JSON Schema:
+{{{schema_text}}}

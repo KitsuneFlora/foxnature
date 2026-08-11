@@ -1,0 +1,7 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "media.video.keyframe.metadata"
+required_vars = ["duration", "width", "height", "codec", "truncation_note"]
+@@user
+视频信息：时长 {{{duration}}}，分辨率 {{{width}}}×{{{height}}}，codec={{{codec}}}{{{truncation_note}}}。

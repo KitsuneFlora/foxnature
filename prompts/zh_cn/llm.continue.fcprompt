@@ -1,0 +1,7 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "llm.continue"
+required_vars = []
+@@user
+continue

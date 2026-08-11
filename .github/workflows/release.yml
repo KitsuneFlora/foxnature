@@ -1,0 +1,200 @@
+name: Package
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  webcontrol:
+    name: 构建 NatureUI
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出 NatureUI
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/NatureUI
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: 安装前端依赖
+        run: npm ci
+      - name: 构建前端
+        run: npm run build
+      - name: 上传 NatureUI 中间产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: foxnature-webcontrol
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: 构建 ${{ matrix.platform }} 应用包
+    needs: webcontrol
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+            target: x86_64-pc-windows-msvc
+            binary: foxnature.exe
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+            binary: foxnature
+          - os: ubuntu-latest
+            platform: linux-aarch64
+            target: aarch64-unknown-linux-gnu
+            binary: foxnature
+            cross: gnu-aarch64
+          - os: macos-latest
+            platform: macos-aarch64
+            target: aarch64-apple-darwin
+            binary: foxnature
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: 检出 FoxNature
+        uses: actions/checkout@v4
+        with:
+          path: foxnature
+
+      - name: 检出 foxnature-core
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxnature-core
+          path: foxnature-core
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出 plugin SDK
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxcore-plugin-sdk
+          path: foxcore-plugin-sdk
+
+      - name: 检出私有 foxplugin CLI
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxplugin-cil
+          path: foxplugin-cil
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出默认 Conversation
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/foxcore-conv-default
+          path: foxcore-conv-default
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 检出 NatureUI
+        uses: actions/checkout@v4
+        with:
+          repository: KitsuneFlora/NatureUI
+          path: NatureUI
+          token: ${{ secrets.FOXCORE_WORKSPACE_TOKEN }}
+
+      - name: 安装 Rust 1.92.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.92.0"
+          targets: ${{ matrix.target }}
+
+      - name: 安装 Linux ARM64 linker
+        if: matrix.cross == 'gnu-aarch64'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+
+      - name: 安装 protoc
+        uses: arduino/setup-protoc@v3
+
+      - name: 缓存 Cargo 构建
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: foxnature -> target
+          key: ${{ matrix.platform }}
+
+      - name: 构建 release binary
+        working-directory: foxnature
+        run: cargo build --release --locked --target "${{ matrix.target }}"
+
+      - name: 下载 NatureUI 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: foxnature-webcontrol
+          path: foxnature/webcontrol
+
+      - name: 组装 Windows 压缩包
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: foxnature
+        run: |
+          $stage = "dist/foxnature-${env:GITHUB_REF_NAME}-${{ matrix.platform }}"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.binary }}" "$stage/${{ matrix.binary }}"
+          Copy-Item prompts "$stage/prompts" -Recurse
+          Copy-Item webcontrol "$stage/webcontrol" -Recurse
+          Copy-Item .foxnature-root, README.md $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath "${stage}.zip"
+
+      - name: 组装 Linux 压缩包
+        if: runner.os != 'Windows'
+        shell: bash
+        working-directory: foxnature
+        run: |
+          set -euo pipefail
+          stage="dist/foxnature-${GITHUB_REF_NAME}-${{ matrix.platform }}"
+          mkdir -p "${stage}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "${stage}/${{ matrix.binary }}"
+          cp -a prompts webcontrol .foxnature-root README.md "${stage}/"
+          tar -C dist -czf "${stage}.tar.gz" "$(basename "${stage}")"
+
+      - name: 上传应用 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: foxnature-${{ github.ref_name }}-${{ matrix.platform }}
+          path: foxnature/dist/foxnature-${{ github.ref_name }}-${{ matrix.platform }}.*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: 发布 FoxNature Release
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: 检出 FoxNature
+        uses: actions/checkout@v4
+      - name: 校验标签与 Cargo 版本
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          test "${GITHUB_REF_NAME}" = "v${version}"
+      - name: 下载应用 Artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: 发布 FoxNature Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

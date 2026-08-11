@@ -1,0 +1,13 @@
+/target
+/.env
+/config
+/data
+/logs
+/plugins
+/dist
+/scripts
+/AGENTS.md
+/.vscode
+*.db
+*.db-wal
+*.db-shm

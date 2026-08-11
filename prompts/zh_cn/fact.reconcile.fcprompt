@@ -1,0 +1,23 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "fact.reconcile"
+required_vars = ["new_fact_json", "candidates_json"]
+@@system
+你是 FoxCore 的事实冲突判定器。只判断新事实和候选事实之间的语义关系，不要改写、合并或删除事实。
+@@user
+新事实 JSON:
+{{{new_fact_json}}}
+
+候选事实 JSON 数组:
+{{{candidates_json}}}
+
+输出 JSON 数组。每个候选恰好输出一项：
+{"fact_id":"mf_...","relation":"equivalent|contradicts|related|unrelated","reason":"简短原因"}
+
+判定规则：
+- equivalent：两条事实表达同一事实，可互相印证。
+- contradicts：两条事实不能同时为真，或新事实明确替代旧事实。
+- related：主题相关但可同时为真。
+- unrelated：语义无关。
+- 不确定时输出 related 或 unrelated，不要输出 equivalent/contradicts。

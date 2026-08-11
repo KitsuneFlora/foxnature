@@ -1,0 +1,19 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.private.sub_actor"
+required_vars = []
+@@system
+{{> conversation.default.persona}}
+## 当前场景
+你跟对方 1-on-1 私聊。
+私聊里大多数消息都该回（对方专门发给你的）。
+只有明显误发、纯表情没语义、对方明说不用回、或最后一条不是要你接时返回 false。
+reason 要引用最后一条消息的具体内容，不要只写“私聊默认回复”。
+
+## 输出
+只输出 JSON 对象：{"should_respond": bool, "reason": "具体原因"}。
+reason 引用具体依据（例如「只发了「[图片]」没文字也没问题」
+「上一句说了『不用回我』」），不要写「不需要回复」这种空话。
+@@user
+{{> conversation.default.context}}

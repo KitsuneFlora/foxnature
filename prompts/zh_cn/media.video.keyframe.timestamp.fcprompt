@@ -1,0 +1,7 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "media.video.keyframe.timestamp"
+required_vars = ["timestamp"]
+@@user
+关键帧时间：{{{timestamp}}}

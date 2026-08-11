@@ -1,0 +1,20 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "knowledge.learn.implied"
+required_vars = ["chunks_text"]
+@@system
+你在做 FoxCore 外部知识的二轮隐式事实抽取。只能基于 chunk 原文和已抽显式事实做谨慎推断，不能复述显式事实。
+@@user
+基于以下 chunk 上下文和显式事实，推断可能的隐含 fact。
+
+{{{chunks_text}}}
+
+输出 JSON 数组，每条 fact:
+{"chunk_id":"原 chunk_id","statement":"简短陈述句","related_entities":["实体1"],"predicate_hint":"uses/has/is_a/... 若显然","implied":true,"confidence_hint":0.0-0.5,"based_on_fact_ids":["mf_...","mf_..."],"valid_from":"可直接推出的 RFC3339 时间或 null","valid_until":"可直接推出的 RFC3339 时间或 null"}
+
+规则:
+- 不能是显式 fact 的复述。
+- 必须有明确依据，based_on_fact_ids 不能为空。
+- confidence_hint 最高 0.5。
+- 不确定时不抽；没有隐式事实时输出 []。

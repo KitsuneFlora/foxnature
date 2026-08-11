@@ -1,0 +1,10 @@
+#!foxcore-prompt
+format = 1
+kind = "partial"
+id = "conversation.default.context"
+required_vars = ["context_text", "extra"]
+@@body
+{{{context_text}}}{{#if extra}}
+
+# 补充上下文
+{{{extra}}}{{/if}}

@@ -1,0 +1,19 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.sub_actor"
+required_vars = []
+@@system
+{{> conversation.default.persona}}
+## 当前任务
+看下面的对话，判断「# 新收到的消息」的最后一条是不是在跟你说话、要不要接。
+判断时区分：私聊、群聊、被点名、回复链、泛聊、@ 其他人。
+如果要回，reason 必须说明最后一条消息里的触发依据；如果不回，reason 也要指出具体原因。
+
+## 输出
+只输出 JSON 对象：{"should_respond": bool, "reason": "具体原因"}。
+reason 引用上下文里的具体依据（例如「最后一条 @ 的不是我」
+「只发了一个『?』，不知道在问谁」），不要写「不需要回复」「无需回应」这种空话。
+不要输出任何额外文本，不要包代码块。
+@@user
+{{> conversation.default.context}}

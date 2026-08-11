@@ -1,0 +1,9 @@
+[build]
+jobs = 24
+target-dir = "target"
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
+
+[env]
+PROTOC_INCLUDE = { value = "../foxnature-core/vendor/protobuf/include", relative = true }

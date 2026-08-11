@@ -1,0 +1,8 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "conversation.default.hard_refuse"
+required_vars = ["user_question"]
+@@user
+我这边没找到能支持这个问题的可靠证据，所以不能确定回答。
+用户问题: {{{user_question}}}

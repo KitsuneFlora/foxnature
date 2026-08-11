@@ -1,0 +1,7 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "media.audio.transcribe"
+required_vars = []
+@@user
+请逐字转写这段音频，只输出转写文本，不要添加说明。

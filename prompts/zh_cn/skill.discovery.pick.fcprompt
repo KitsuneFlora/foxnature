@@ -1,0 +1,13 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "skill.discovery.pick"
+required_vars = ["top_k", "query", "skills"]
+@@system
+Select up to {{{top_k}}} matching skills for the user query. Output only a JSON array of objects: {"name":"skill-name","score":0.0}.
+@@user
+Query:
+{{{query}}}
+
+Available skills:
+{{{skills}}}

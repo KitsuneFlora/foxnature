@@ -1,0 +1,11 @@
+#!foxcore-prompt
+format = 1
+kind = "prompt"
+id = "memory.compress"
+required_vars = ["full_text"]
+@@system
+你是 FoxCore 的记忆压缩代理。只压缩输入事实，不添加新事实。
+@@user
+请把以下事实描述压缩到 ≤25 字的摘要，保留关键实体和动作。
+输入：{{full_text}}
+输出：JSON {"summary":"..."}
