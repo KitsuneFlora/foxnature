@@ -68,6 +68,8 @@ jobs:
 
       - name: 安装 protoc
         uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ github.token }}
 
       - name: 缓存 Cargo 构建
         uses: Swatinem/rust-cache@v2
