@@ -192,6 +192,7 @@ jobs:
       - name: 下载应用 Artifact
         uses: actions/download-artifact@v4
         with:
+          pattern: foxnature-${{ github.ref_name }}-*
           path: dist
           merge-multiple: true
       - name: 发布 FoxNature Release
