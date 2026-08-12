@@ -51,19 +51,18 @@ jobs:
             platform: windows-x86_64
             target: x86_64-pc-windows-msvc
             binary: foxnature.exe
+            ffmpeg_arch: win64
           - os: ubuntu-latest
             platform: linux-x86_64
             target: x86_64-unknown-linux-gnu
             binary: foxnature
+            ffmpeg_arch: linux64
           - os: ubuntu-latest
             platform: linux-aarch64
             target: aarch64-unknown-linux-gnu
             binary: foxnature
             cross: gnu-aarch64
-          - os: macos-latest
-            platform: macos-aarch64
-            target: aarch64-apple-darwin
-            binary: foxnature
+            ffmpeg_arch: linuxarm64
     runs-on: ${{ matrix.os }}
     steps:
       - name: 检出 FoxNature
@@ -124,11 +123,43 @@ jobs:
         with:
           repo-token: ${{ github.token }}
 
+      - name: 安装 Linux 视频后端构建依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev pkg-config
+
       - name: 缓存 Cargo 构建
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: foxnature -> target
-          key: ${{ matrix.platform }}
+          workspaces: |
+            foxnature -> target
+            foxnature-core -> target
+          key: ${{ matrix.platform }}-video-ffmpeg
+
+      - name: 缓存 FFmpeg 开发包
+        uses: actions/cache@v4
+        with:
+          path: foxnature-core/.native
+          key: video-ffmpeg-${{ matrix.ffmpeg_arch }}-n8.1.2-34-g9b6c8969e0
+
+      - name: 准备 FFmpeg 并构建视频后端（Windows）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: foxnature-core
+        run: |
+          .\scripts\bootstrap-video-ffmpeg-windows.ps1
+          cargo build --release --locked -p foxcore-video-ffmpeg --target "${{ matrix.target }}" -j 24
+
+      - name: 准备 FFmpeg 并构建视频后端（Linux）
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: foxnature-core
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source ./scripts/bootstrap-video-ffmpeg-linux.sh "${{ matrix.ffmpeg_arch }}"
+          cargo build --release --locked -p foxcore-video-ffmpeg --target "${{ matrix.target }}" -j "$(nproc)"
 
       - name: 构建 release binary
         working-directory: foxnature
@@ -145,24 +176,46 @@ jobs:
         shell: pwsh
         working-directory: foxnature
         run: |
+          $ErrorActionPreference = "Stop"
           $stage = "dist/foxnature-${env:GITHUB_REF_NAME}-${{ matrix.platform }}"
-          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          $native = Join-Path $stage "native"
+          $backend = Join-Path ".." "foxnature-core\target\${{ matrix.target }}\release\foxcore_video_ffmpeg.dll"
+          if (-not (Test-Path -LiteralPath $env:FFMPEG_DIR)) {
+            throw "FFMPEG_DIR 无效：$env:FFMPEG_DIR"
+          }
+          if (-not (Test-Path -LiteralPath $backend -PathType Leaf)) {
+            throw "视频后端不存在：$backend"
+          }
+          New-Item -ItemType Directory -Path $native -Force | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/${{ matrix.binary }}" "$stage/${{ matrix.binary }}"
           Copy-Item prompts "$stage/prompts" -Recurse
           Copy-Item webcontrol "$stage/webcontrol" -Recurse
           Copy-Item .foxnature-root, README.md $stage
+          Copy-Item $backend (Join-Path $native "foxcore_video_ffmpeg.dll")
+          Copy-Item (Join-Path $env:FFMPEG_DIR "bin\*.dll") $native
+          Copy-Item (Join-Path $env:FFMPEG_DIR "LICENSE.txt") (Join-Path $native "FFmpeg-LICENSE.txt")
           Compress-Archive -Path "$stage/*" -DestinationPath "${stage}.zip"
 
       - name: 组装 Linux 压缩包
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         shell: bash
         working-directory: foxnature
         run: |
           set -euo pipefail
           stage="dist/foxnature-${GITHUB_REF_NAME}-${{ matrix.platform }}"
-          mkdir -p "${stage}"
+          native="${stage}/native"
+          backend="../foxnature-core/target/${{ matrix.target }}/release/libfoxcore_video_ffmpeg.so"
+          test -n "${FFMPEG_DIR:-}"
+          test -d "${FFMPEG_DIR}"
+          test -f "${backend}"
+          mkdir -p "${native}"
           cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "${stage}/${{ matrix.binary }}"
           cp -a prompts webcontrol .foxnature-root README.md "${stage}/"
+          cp -a "${backend}" "${native}/libfoxcore_video_ffmpeg.so"
+          # 扁平复制 shared libs；保留 SONAME 符号链接，供 $ORIGIN rpath 解析。
+          find "${FFMPEG_DIR}/lib" -maxdepth 1 \( -name 'libav*.so*' -o -name 'libsw*.so*' \) \
+            -exec cp -a {} "${native}/" \;
+          cp "${FFMPEG_DIR}/LICENSE.txt" "${native}/FFmpeg-LICENSE.txt"
           tar -C dist -czf "${stage}.tar.gz" "$(basename "${stage}")"
 
       - name: 上传应用 Artifact
