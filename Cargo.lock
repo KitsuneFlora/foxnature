@@ -2867,7 +2867,7 @@ dependencies = [
 
 [[package]]
 name = "foxcore-plugin-abi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "abi_stable",
  "async-ffi",
@@ -2875,7 +2875,7 @@ dependencies = [
 
 [[package]]
 name = "foxcore-plugin-protocol"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2887,7 +2887,7 @@ version = "0.1.0"
 
 [[package]]
 name = "foxnature"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dotenvy",
  "foxcore",
@@ -2899,7 +2899,7 @@ dependencies = [
 
 [[package]]
 name = "foxplugin-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ciborium",
  "fs2",
